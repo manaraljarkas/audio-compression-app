@@ -24,6 +24,10 @@ namespace audio_compression_app
         private System.Windows.Forms.Button btnPlay;
         private System.Windows.Forms.Button btnStop;
         private System.Windows.Forms.OpenFileDialog openFileDialog1;
+        private System.Windows.Forms.ComboBox cmbCompressionAlgorithms;
+        private System.Windows.Forms.Label lblCompressionTitle;
+        private System.Windows.Forms.Button btnCompress;
+        private System.Windows.Forms.Button btnDecompress;
 
         protected override void Dispose(bool disposing)
         {
@@ -38,170 +42,303 @@ namespace audio_compression_app
 
         private void InitializeComponent()
         {
-            this.components = new System.ComponentModel.Container();
-            this.btnBrowse = new System.Windows.Forms.Button();
-            this.lblFilePath = new System.Windows.Forms.Label();
-            this.pnlDropArea = new System.Windows.Forms.Panel();
-            this.lblDropHint = new System.Windows.Forms.Label();
-            this.grpProperties = new System.Windows.Forms.GroupBox();
-            this.lblFileSizeTitle = new System.Windows.Forms.Label();
-            this.lblDurationTitle = new System.Windows.Forms.Label();
-            this.lblSampleRateTitle = new System.Windows.Forms.Label();
-            this.lblChannelsTitle = new System.Windows.Forms.Label();
-            this.lblBitRateTitle = new System.Windows.Forms.Label();
-            this.lblEncodingTitle = new System.Windows.Forms.Label();
-            this.lblFileSize = new System.Windows.Forms.Label();
-            this.lblDuration = new System.Windows.Forms.Label();
-            this.lblSampleRate = new System.Windows.Forms.Label();
-            this.lblChannels = new System.Windows.Forms.Label();
-            this.lblBitRate = new System.Windows.Forms.Label();
-            this.lblEncoding = new System.Windows.Forms.Label();
-            this.btnPlay = new System.Windows.Forms.Button();
-            this.btnStop = new System.Windows.Forms.Button();
-            this.openFileDialog1 = new System.Windows.Forms.OpenFileDialog();
-
-            this.btnBrowse.Name = "btnBrowse";
-            this.btnBrowse.Text = "Browse...";
-            this.btnBrowse.Location = new System.Drawing.Point(20, 20);
-            this.btnBrowse.Size = new System.Drawing.Size(100, 30);
-            this.btnBrowse.Click += new System.EventHandler(this.btnBrowse_Click);
-
-            this.lblFilePath.Name = "lblFilePath";
-            this.lblFilePath.Text = "No file selected";
-            this.lblFilePath.Location = new System.Drawing.Point(135, 27);
-            this.lblFilePath.Size = new System.Drawing.Size(450, 20);
-            this.lblFilePath.AutoEllipsis = true;
-
-            this.pnlDropArea.Name = "pnlDropArea";
-            this.pnlDropArea.Location = new System.Drawing.Point(20, 65);
-            this.pnlDropArea.Size = new System.Drawing.Size(565, 90);
-            this.pnlDropArea.BackColor = System.Drawing.Color.WhiteSmoke;
-            this.pnlDropArea.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.pnlDropArea.AllowDrop = true;
-            this.pnlDropArea.Controls.Add(this.lblDropHint);
-            this.pnlDropArea.DragEnter += new System.Windows.Forms.DragEventHandler(this.pnlDropArea_DragEnter);
-            this.pnlDropArea.DragDrop += new System.Windows.Forms.DragEventHandler(this.pnlDropArea_DragDrop);
-
-            this.lblDropHint.Name = "lblDropHint";
-            this.lblDropHint.Text = "Drag & Drop an audio file here";
-            this.lblDropHint.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.lblDropHint.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            this.lblDropHint.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Italic);
-            this.lblDropHint.ForeColor = System.Drawing.Color.Gray;
-
-            this.grpProperties.Name = "grpProperties";
-            this.grpProperties.Text = "File Properties";
-            this.grpProperties.Location = new System.Drawing.Point(20, 170);
-            this.grpProperties.Size = new System.Drawing.Size(565, 180);
-            this.grpProperties.Controls.Add(this.lblFileSizeTitle);
-            this.grpProperties.Controls.Add(this.lblDurationTitle);
-            this.grpProperties.Controls.Add(this.lblSampleRateTitle);
-            this.grpProperties.Controls.Add(this.lblChannelsTitle);
-            this.grpProperties.Controls.Add(this.lblBitRateTitle);
-            this.grpProperties.Controls.Add(this.lblEncodingTitle);
-            this.grpProperties.Controls.Add(this.lblFileSize);
-            this.grpProperties.Controls.Add(this.lblDuration);
-            this.grpProperties.Controls.Add(this.lblSampleRate);
-            this.grpProperties.Controls.Add(this.lblChannels);
-            this.grpProperties.Controls.Add(this.lblBitRate);
-            this.grpProperties.Controls.Add(this.lblEncoding);
-
-            this.lblFileSizeTitle.Name = "lblFileSizeTitle";
-            this.lblFileSizeTitle.Text = "File Size:";
-            this.lblFileSizeTitle.Location = new System.Drawing.Point(20, 30);
-            this.lblFileSizeTitle.Size = new System.Drawing.Size(110, 20);
-            this.lblFileSizeTitle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-
-            this.lblDurationTitle.Name = "lblDurationTitle";
-            this.lblDurationTitle.Text = "Duration:";
-            this.lblDurationTitle.Location = new System.Drawing.Point(20, 55);
-            this.lblDurationTitle.Size = new System.Drawing.Size(110, 20);
-            this.lblDurationTitle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-
-            this.lblSampleRateTitle.Name = "lblSampleRateTitle";
-            this.lblSampleRateTitle.Text = "Sample Rate:";
-            this.lblSampleRateTitle.Location = new System.Drawing.Point(20, 80);
-            this.lblSampleRateTitle.Size = new System.Drawing.Size(110, 20);
-            this.lblSampleRateTitle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-
-            this.lblChannelsTitle.Name = "lblChannelsTitle";
-            this.lblChannelsTitle.Text = "Channels:";
-            this.lblChannelsTitle.Location = new System.Drawing.Point(20, 105);
-            this.lblChannelsTitle.Size = new System.Drawing.Size(110, 20);
-            this.lblChannelsTitle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-
-            this.lblBitRateTitle.Name = "lblBitRateTitle";
-            this.lblBitRateTitle.Text = "Bit Rate:";
-            this.lblBitRateTitle.Location = new System.Drawing.Point(20, 130);
-            this.lblBitRateTitle.Size = new System.Drawing.Size(110, 20);
-            this.lblBitRateTitle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-
-            this.lblEncodingTitle.Name = "lblEncodingTitle";
-            this.lblEncodingTitle.Text = "Encoding:";
-            this.lblEncodingTitle.Location = new System.Drawing.Point(20, 155);
-            this.lblEncodingTitle.Size = new System.Drawing.Size(110, 20);
-            this.lblEncodingTitle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-
-            this.lblFileSize.Name = "lblFileSize";
-            this.lblFileSize.Text = "-";
-            this.lblFileSize.Location = new System.Drawing.Point(140, 30);
-            this.lblFileSize.Size = new System.Drawing.Size(400, 20);
-
-            this.lblDuration.Name = "lblDuration";
-            this.lblDuration.Text = "-";
-            this.lblDuration.Location = new System.Drawing.Point(140, 55);
-            this.lblDuration.Size = new System.Drawing.Size(400, 20);
-
-            this.lblSampleRate.Name = "lblSampleRate";
-            this.lblSampleRate.Text = "-";
-            this.lblSampleRate.Location = new System.Drawing.Point(140, 80);
-            this.lblSampleRate.Size = new System.Drawing.Size(400, 20);
-
-            this.lblChannels.Name = "lblChannels";
-            this.lblChannels.Text = "-";
-            this.lblChannels.Location = new System.Drawing.Point(140, 105);
-            this.lblChannels.Size = new System.Drawing.Size(400, 20);
-
-            this.lblBitRate.Name = "lblBitRate";
-            this.lblBitRate.Text = "-";
-            this.lblBitRate.Location = new System.Drawing.Point(140, 130);
-            this.lblBitRate.Size = new System.Drawing.Size(400, 20);
-
-            this.lblEncoding.Name = "lblEncoding";
-            this.lblEncoding.Text = "-";
-            this.lblEncoding.Location = new System.Drawing.Point(140, 155);
-            this.lblEncoding.Size = new System.Drawing.Size(400, 20);
-
-            this.btnPlay.Name = "btnPlay";
-            this.btnPlay.Text = "Play";
-            this.btnPlay.Location = new System.Drawing.Point(20, 370);
-            this.btnPlay.Size = new System.Drawing.Size(100, 35);
-            this.btnPlay.Click += new System.EventHandler(this.btnPlay_Click);
-
-            this.btnStop.Name = "btnStop";
-            this.btnStop.Text = "Stop";
-            this.btnStop.Location = new System.Drawing.Point(135, 370);
-            this.btnStop.Size = new System.Drawing.Size(100, 35);
-            this.btnStop.Click += new System.EventHandler(this.btnStop_Click);
-
-            this.openFileDialog1.Filter = "Audio Files|*.wav;*.mp3|All Files|*.*";
-            this.openFileDialog1.Title = "Select an audio file";
-
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(610, 425);
-            this.Text = "Audio File Preview";
-            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
-            this.MaximizeBox = false;
-            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Controls.Add(this.btnBrowse);
-            this.Controls.Add(this.lblFilePath);
-            this.Controls.Add(this.pnlDropArea);
-            this.Controls.Add(this.grpProperties);
-            this.Controls.Add(this.btnPlay);
-            this.Controls.Add(this.btnStop);
-            this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.Form1_FormClosing);
+            btnBrowse = new Button();
+            lblFilePath = new Label();
+            pnlDropArea = new Panel();
+            lblDropHint = new Label();
+            grpProperties = new GroupBox();
+            lblFileSizeTitle = new Label();
+            lblDurationTitle = new Label();
+            lblSampleRateTitle = new Label();
+            lblChannelsTitle = new Label();
+            lblBitRateTitle = new Label();
+            lblEncodingTitle = new Label();
+            lblFileSize = new Label();
+            lblDuration = new Label();
+            lblSampleRate = new Label();
+            lblChannels = new Label();
+            lblBitRate = new Label();
+            lblEncoding = new Label();
+            btnPlay = new Button();
+            btnStop = new Button();
+            openFileDialog1 = new OpenFileDialog();
+            groupBox1 = new GroupBox();
+            cmbCompressionAlgorithms = new ComboBox();
+            lblCompressionTitle = new Label();
+            btnCompress = new Button();
+            btnDecompress = new Button();
+            pnlDropArea.SuspendLayout();
+            grpProperties.SuspendLayout();
+            groupBox1.SuspendLayout();
+            SuspendLayout();
+            // 
+            // btnBrowse
+            // 
+            btnBrowse.Location = new Point(274, 20);
+            btnBrowse.Name = "btnBrowse";
+            btnBrowse.Size = new Size(100, 30);
+            btnBrowse.TabIndex = 0;
+            btnBrowse.Text = "Browse...";
+            btnBrowse.Click += btnBrowse_Click;
+            // 
+            // lblFilePath
+            // 
+            lblFilePath.AutoEllipsis = true;
+            lblFilePath.Location = new Point(389, 27);
+            lblFilePath.Name = "lblFilePath";
+            lblFilePath.Size = new Size(450, 20);
+            lblFilePath.TabIndex = 1;
+            lblFilePath.Text = "No file selected";
+            // 
+            // pnlDropArea
+            // 
+            pnlDropArea.AllowDrop = true;
+            pnlDropArea.BackColor = Color.WhiteSmoke;
+            pnlDropArea.BorderStyle = BorderStyle.FixedSingle;
+            pnlDropArea.Controls.Add(lblDropHint);
+            pnlDropArea.Location = new Point(274, 65);
+            pnlDropArea.Name = "pnlDropArea";
+            pnlDropArea.Size = new Size(565, 90);
+            pnlDropArea.TabIndex = 2;
+            pnlDropArea.DragDrop += pnlDropArea_DragDrop;
+            pnlDropArea.DragEnter += pnlDropArea_DragEnter;
+            // 
+            // lblDropHint
+            // 
+            lblDropHint.Dock = DockStyle.Fill;
+            lblDropHint.Font = new Font("Segoe UI", 10F, FontStyle.Italic);
+            lblDropHint.ForeColor = Color.Gray;
+            lblDropHint.Location = new Point(0, 0);
+            lblDropHint.Name = "lblDropHint";
+            lblDropHint.Size = new Size(563, 88);
+            lblDropHint.TabIndex = 0;
+            lblDropHint.Text = "Drag & Drop an audio file here";
+            lblDropHint.TextAlign = ContentAlignment.MiddleCenter;
+     //       lblDropHint.Click += lblDropHint_Click;
+            // 
+            // grpProperties
+            // 
+            grpProperties.Controls.Add(lblFileSizeTitle);
+            grpProperties.Controls.Add(lblDurationTitle);
+            grpProperties.Controls.Add(lblSampleRateTitle);
+            grpProperties.Controls.Add(lblChannelsTitle);
+            grpProperties.Controls.Add(lblBitRateTitle);
+            grpProperties.Controls.Add(lblEncodingTitle);
+            grpProperties.Controls.Add(lblFileSize);
+            grpProperties.Controls.Add(lblDuration);
+            grpProperties.Controls.Add(lblSampleRate);
+            grpProperties.Controls.Add(lblChannels);
+            grpProperties.Controls.Add(lblBitRate);
+            grpProperties.Controls.Add(lblEncoding);
+            grpProperties.Location = new Point(274, 185);
+            grpProperties.Name = "grpProperties";
+            grpProperties.Size = new Size(565, 180);
+            grpProperties.TabIndex = 3;
+            grpProperties.TabStop = false;
+            grpProperties.Text = "File Properties";
+            // 
+            // lblFileSizeTitle
+            // 
+            lblFileSizeTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblFileSizeTitle.Location = new Point(20, 30);
+            lblFileSizeTitle.Name = "lblFileSizeTitle";
+            lblFileSizeTitle.Size = new Size(110, 20);
+            lblFileSizeTitle.TabIndex = 0;
+            lblFileSizeTitle.Text = "File Size:";
+            // 
+            // lblDurationTitle
+            // 
+            lblDurationTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblDurationTitle.Location = new Point(20, 55);
+            lblDurationTitle.Name = "lblDurationTitle";
+            lblDurationTitle.Size = new Size(110, 20);
+            lblDurationTitle.TabIndex = 1;
+            lblDurationTitle.Text = "Duration:";
+            // 
+            // lblSampleRateTitle
+            // 
+            lblSampleRateTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblSampleRateTitle.Location = new Point(20, 80);
+            lblSampleRateTitle.Name = "lblSampleRateTitle";
+            lblSampleRateTitle.Size = new Size(110, 20);
+            lblSampleRateTitle.TabIndex = 2;
+            lblSampleRateTitle.Text = "Sample Rate:";
+            // 
+            // lblChannelsTitle
+            // 
+            lblChannelsTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblChannelsTitle.Location = new Point(20, 105);
+            lblChannelsTitle.Name = "lblChannelsTitle";
+            lblChannelsTitle.Size = new Size(110, 20);
+            lblChannelsTitle.TabIndex = 3;
+            lblChannelsTitle.Text = "Channels:";
+            // 
+            // lblBitRateTitle
+            // 
+            lblBitRateTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblBitRateTitle.Location = new Point(20, 130);
+            lblBitRateTitle.Name = "lblBitRateTitle";
+            lblBitRateTitle.Size = new Size(110, 20);
+            lblBitRateTitle.TabIndex = 4;
+            lblBitRateTitle.Text = "Bit Rate:";
+            // 
+            // lblEncodingTitle
+            // 
+            lblEncodingTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblEncodingTitle.Location = new Point(20, 155);
+            lblEncodingTitle.Name = "lblEncodingTitle";
+            lblEncodingTitle.Size = new Size(110, 20);
+            lblEncodingTitle.TabIndex = 5;
+            lblEncodingTitle.Text = "Encoding:";
+            // 
+            // lblFileSize
+            // 
+            lblFileSize.Location = new Point(140, 30);
+            lblFileSize.Name = "lblFileSize";
+            lblFileSize.Size = new Size(400, 20);
+            lblFileSize.TabIndex = 6;
+            lblFileSize.Text = "-";
+            // 
+            // lblDuration
+            // 
+            lblDuration.Location = new Point(140, 55);
+            lblDuration.Name = "lblDuration";
+            lblDuration.Size = new Size(400, 20);
+            lblDuration.TabIndex = 7;
+            lblDuration.Text = "-";
+            // 
+            // lblSampleRate
+            // 
+            lblSampleRate.Location = new Point(140, 80);
+            lblSampleRate.Name = "lblSampleRate";
+            lblSampleRate.Size = new Size(400, 20);
+            lblSampleRate.TabIndex = 8;
+            lblSampleRate.Text = "-";
+            // 
+            // lblChannels
+            // 
+            lblChannels.Location = new Point(140, 105);
+            lblChannels.Name = "lblChannels";
+            lblChannels.Size = new Size(400, 20);
+            lblChannels.TabIndex = 9;
+            lblChannels.Text = "-";
+            // 
+            // lblBitRate
+            // 
+            lblBitRate.Location = new Point(140, 130);
+            lblBitRate.Name = "lblBitRate";
+            lblBitRate.Size = new Size(400, 20);
+            lblBitRate.TabIndex = 10;
+            lblBitRate.Text = "-";
+            // 
+            // lblEncoding
+            // 
+            lblEncoding.Location = new Point(140, 155);
+            lblEncoding.Name = "lblEncoding";
+            lblEncoding.Size = new Size(400, 20);
+            lblEncoding.TabIndex = 11;
+            lblEncoding.Text = "-";
+            // 
+            // btnPlay
+            // 
+            btnPlay.Location = new Point(6, 17);
+            btnPlay.Name = "btnPlay";
+            btnPlay.Size = new Size(198, 35);
+            btnPlay.TabIndex = 4;
+            btnPlay.Text = "Play";
+            btnPlay.Click += btnPlay_Click;
+            // 
+            // btnStop
+            // 
+            btnStop.Location = new Point(6, 58);
+            btnStop.Name = "btnStop";
+            btnStop.Size = new Size(198, 35);
+            btnStop.TabIndex = 5;
+            btnStop.Text = "Stop";
+            btnStop.Click += btnStop_Click;
+            // 
+            // openFileDialog1
+            // 
+            openFileDialog1.Filter = "Audio Files|*.wav;*.mp3|All Files|*.*";
+            openFileDialog1.Title = "Select an audio file";
+          //  openFileDialog1.FileOk += openFileDialog1_FileOk;
+            // 
+            // groupBox1
+            // 
+            groupBox1.Controls.Add(cmbCompressionAlgorithms);
+            groupBox1.Controls.Add(lblCompressionTitle);
+            groupBox1.Controls.Add(btnCompress);
+            groupBox1.Controls.Add(btnDecompress);
+            groupBox1.Controls.Add(btnPlay);
+            groupBox1.Controls.Add(btnStop);
+            groupBox1.Location = new Point(22, 20);
+            groupBox1.Name = "groupBox1";
+            groupBox1.Size = new Size(210, 385);
+            groupBox1.TabIndex = 12;
+            groupBox1.TabStop = false;
+        //    groupBox1.Enter += groupBox1_Enter;
+            // 
+            // cmbCompressionAlgorithms
+            // 
+            cmbCompressionAlgorithms.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbCompressionAlgorithms.FormattingEnabled = true;
+            cmbCompressionAlgorithms.Items.AddRange(new object[] { "Delta Modulation", "Nonlinear Quantization", "Differential Pulse Code Modulation " });
+            cmbCompressionAlgorithms.Location = new Point(0, 119);
+            cmbCompressionAlgorithms.Name = "cmbCompressionAlgorithms";
+            cmbCompressionAlgorithms.Size = new Size(198, 28);
+            cmbCompressionAlgorithms.TabIndex = 8;
+            // 
+            // lblCompressionTitle
+            // 
+            lblCompressionTitle.Location = new Point(0, 96);
+            lblCompressionTitle.Name = "lblCompressionTitle";
+            lblCompressionTitle.Size = new Size(198, 20);
+            lblCompressionTitle.TabIndex = 7;
+            lblCompressionTitle.Text = "compression algorithms:";
+            // 
+            // btnCompress
+            // 
+            btnCompress.Location = new Point(0, 165);
+            btnCompress.Name = "btnCompress";
+            btnCompress.Size = new Size(198, 35);
+            btnCompress.TabIndex = 6;
+            btnCompress.Text = "Compress";
+            btnCompress.Click += btnCompress_Click;
+            // 
+            // btnDecompress
+            // 
+            btnDecompress.Enabled = false;
+            btnDecompress.Location = new Point(0, 205);
+            btnDecompress.Name = "btnDecompress";
+            btnDecompress.Size = new Size(198, 35);
+            btnDecompress.TabIndex = 13;
+            btnDecompress.Text = "Decompress";
+            btnDecompress.Click += btnDecompress_Click;
+            // 
+            // Form1
+            // 
+            AutoScaleDimensions = new SizeF(8F, 20F);
+            AutoScaleMode = AutoScaleMode.Font;
+            ClientSize = new Size(864, 425);
+            Controls.Add(groupBox1);
+            Controls.Add(btnBrowse);
+            Controls.Add(lblFilePath);
+            Controls.Add(pnlDropArea);
+            Controls.Add(grpProperties);
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+            Name = "Form1";
+            StartPosition = FormStartPosition.CenterScreen;
+            Text = "Audio File Preview";
+            FormClosing += Form1_FormClosing;
+            pnlDropArea.ResumeLayout(false);
+            grpProperties.ResumeLayout(false);
+            groupBox1.ResumeLayout(false);
+            ResumeLayout(false);
         }
 
         #endregion
+
+        private GroupBox groupBox1;
     }
 }
