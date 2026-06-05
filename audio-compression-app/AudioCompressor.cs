@@ -1,8 +1,16 @@
 ﻿using System;
 using System.IO;
+using System.Threading;
 
 namespace audio_compression_app
 {
+    public class CompressionUpdate
+    {
+        public int Percent { get; set; }
+        public double CompressionRatio { get; set; } 
+        public double ProcessingSpeed { get; set; }  
+    }
+
     /// <summary>
     /// Provides static methods for compressing and decompressing 16-bit PCM audio
     /// using Delta Modulation, μ-law (nonlinear quantization), and DPCM.
@@ -147,21 +155,20 @@ namespace audio_compression_app
         /// Compress using Delta Modulation. Per-channel prediction so stereo works correctly.
         /// Layout: first sample of each channel as 2 bytes, then 1 bit per sample for the remaining samples.
         /// </summary>
-        public static byte[] DeltaModulation_Compress(short[] samples, int channels = 1, int delta = 500)
+        public static byte[] DeltaModulation_Compress(short[] samples, int channels = 1, int delta = 500, IProgress<CompressionUpdate> progress = null, CancellationToken cancellationToken = default)
         {
             if (samples == null || samples.Length == 0) return Array.Empty<byte>();
             if (channels < 1) channels = 1;
 
             int sampleCount = samples.Length;
             int headerBytes = 2 * channels;
-            int bitsNeeded = Math.Max(0, sampleCount - channels);
-            int bytesForBits = (bitsNeeded + 7) / 8;
-            byte[] output = new byte[headerBytes + bytesForBits];
+            int bitCount = Math.Max(0, sampleCount - channels);
+            int remainingBytes = (bitCount + 7) / 8;
+            byte[] output = new byte[headerBytes + remainingBytes];
 
-            // Store the first sample of each channel verbatim.
             for (int c = 0; c < channels && c < sampleCount; c++)
             {
-                var fb = BitConverter.GetBytes(samples[c]);
+                byte[] fb = BitConverter.GetBytes(samples[c]);
                 output[c * 2] = fb[0];
                 output[c * 2 + 1] = fb[1];
             }
@@ -171,30 +178,54 @@ namespace audio_compression_app
 
             int bitIndex = 0;
             int byteIndex = headerBytes;
-            byte currentByte = 0;
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            int reportInterval = Math.Max(4000, sampleCount / 100);
 
             for (int i = channels; i < sampleCount; i++)
             {
-                int c = i % channels;
-                short cur = samples[i];
-                int bit = (cur > prev[c]) ? 1 : 0;
-                if (bit == 1) currentByte |= (byte)(1 << bitIndex);
-
-                bitIndex++;
-                if (bitIndex == 8)
+                if (i % reportInterval == 0)
                 {
-                    output[byteIndex++] = currentByte;
-                    currentByte = 0;
-                    bitIndex = 0;
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (progress != null)
+                    {
+                        int currentCompressedBytes = headerBytes + (i - channels + 7) / 8;
+                        int currentOriginalBytes = i * 2;
+                        double currentRatio = currentOriginalBytes > 0 ? (currentCompressedBytes * 100.0) / currentOriginalBytes : 0;
+                        double elapsedSeconds = stopwatch.Elapsed.TotalSeconds;
+                        double currentSpeed = elapsedSeconds > 0 ? (i / elapsedSeconds) / 1000.0 : 0;
+
+                        progress.Report(new CompressionUpdate {
+                            Percent = (int)((long)i * 100 / sampleCount),
+                            CompressionRatio = currentRatio,
+                            ProcessingSpeed = currentSpeed
+                        });  }
+                }
+                int c = i % channels;
+                int bit = 0;
+
+                if (samples[i] >= prev[c]) {
+                    bit = 1;
+                    prev[c] = (short)Math.Min(prev[c] + delta, short.MaxValue);
+                }
+                else  {
+                    bit = 0;
+                    prev[c] = (short)Math.Max(prev[c] - delta, short.MinValue);
                 }
 
-                if (bit == 1) prev[c] = (short)Math.Min(prev[c] + delta, short.MaxValue);
-                else prev[c] = (short)Math.Max(prev[c] - delta, short.MinValue);
-            }
+                output[byteIndex] |= (byte)(bit << bitIndex);
 
-            if (bitIndex > 0)
+                bitIndex++;
+                if (bitIndex == 8){
+                    bitIndex = 0;
+                    byteIndex++;
+                }
+            }
+            if (progress != null)
             {
-                output[byteIndex++] = currentByte;
+                double elapsedSeconds = stopwatch.Elapsed.TotalSeconds;
+                double finalSpeed = elapsedSeconds > 0 ? (sampleCount / elapsedSeconds) / 1000.0 : 0;
+                double finalRatio = (output.Length * 100.0) / (sampleCount * 2);
+                progress.Report(new CompressionUpdate { Percent = 100, CompressionRatio = finalRatio, ProcessingSpeed = finalSpeed });
             }
 
             return output;
@@ -255,20 +286,51 @@ namespace audio_compression_app
         /// <summary>
         /// Compress using μ-law (mu = 255). Returns 8-bit quantized bytes.
         /// </summary>
-        public static byte[] MuLaw_Compress(short[] samples, int mu = 255)
+        public static byte[] MuLaw_Compress(short[] samples, int mu = 255, IProgress<CompressionUpdate> progress = null, CancellationToken cancellationToken = default)
         {
             if (samples == null || samples.Length == 0) return Array.Empty<byte>();
             byte[] output = new byte[samples.Length];
             double denom = Math.Log(1 + mu);
 
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            int reportInterval = Math.Max(4000, samples.Length / 100);
+
             for (int i = 0; i < samples.Length; i++)
             {
+                if (i % reportInterval == 0)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (progress != null)
+                    {
+                        int currentCompressedBytes = i; 
+                        int currentOriginalBytes = i * 2;
+                        double currentRatio = currentOriginalBytes > 0 ? (currentCompressedBytes * 100.0) / currentOriginalBytes : 0;
+                        double elapsedSeconds = stopwatch.Elapsed.TotalSeconds;
+                        double currentSpeed = elapsedSeconds > 0 ? (i / elapsedSeconds) / 1000.0 : 0;
+
+                        progress.Report(new CompressionUpdate
+                        {
+                            Percent = (int)((long)i * 100 / samples.Length),
+                            CompressionRatio = currentRatio,
+                            ProcessingSpeed = currentSpeed
+                        });
+                    }
+                }
+
                 double x = samples[i] / 32767.0;
                 double s = Math.Sign(x);
                 double y = s * Math.Log(1 + mu * Math.Abs(x)) / denom;
                 int q = (int)Math.Round((y + 1.0) * 0.5 * 255.0);
                 q = Math.Clamp(q, 0, 255);
                 output[i] = (byte)q;
+            }
+
+            if (progress != null)
+            {
+                double elapsedSeconds = stopwatch.Elapsed.TotalSeconds;
+                double finalSpeed = elapsedSeconds > 0 ? (samples.Length / elapsedSeconds) / 1000.0 : 0;
+                double finalRatio = (output.Length * 100.0) / (samples.Length * 2);
+                progress.Report(new CompressionUpdate { Percent = 100, CompressionRatio = finalRatio, ProcessingSpeed = finalSpeed });
             }
 
             return output;
@@ -304,7 +366,7 @@ namespace audio_compression_app
         /// Compress using DPCM. Per-channel prediction. Stores the first sample of each
         /// channel (2 bytes each), then each subsequent sample as a signed 8-bit difference.
         /// </summary>
-        public static byte[] Dpcm_Compress(short[] samples, int channels = 1)
+        public static byte[] Dpcm_Compress(short[] samples, int channels = 1, IProgress<CompressionUpdate> progress = null, CancellationToken cancellationToken = default)
         {
             if (samples == null || samples.Length == 0) return Array.Empty<byte>();
             if (channels < 1) channels = 1;
@@ -325,14 +387,46 @@ namespace audio_compression_app
             for (int c = 0; c < channels && c < sampleCount; c++) prev[c] = samples[c];
 
             int outIndex = headerBytes;
+
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            int reportInterval = Math.Max(4000, sampleCount / 100);
+
             for (int i = channels; i < sampleCount; i++)
             {
+                if (i % reportInterval == 0)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (progress != null)
+                    {
+                        int currentCompressedBytes = headerBytes + (i - channels);
+                        int currentOriginalBytes = i * 2;
+                        double currentRatio = currentOriginalBytes > 0 ? (currentCompressedBytes * 100.0) / currentOriginalBytes : 0;
+                        double elapsedSeconds = stopwatch.Elapsed.TotalSeconds;
+                        double currentSpeed = elapsedSeconds > 0 ? (i / elapsedSeconds) / 1000.0 : 0;
+
+                        progress.Report(new CompressionUpdate
+                        {
+                            Percent = (int)((long)i * 100 / sampleCount),
+                            CompressionRatio = currentRatio,
+                            ProcessingSpeed = currentSpeed
+                        });
+                    }
+                }
+
                 int c = i % channels;
                 int diff = Math.Clamp(samples[i] - prev[c], -128, 127);
                 output[outIndex++] = (byte)(sbyte)diff;
 
                 int newPrev = prev[c] + diff;
                 prev[c] = (short)Math.Clamp(newPrev, short.MinValue, short.MaxValue);
+            }
+
+            if (progress != null)
+            {
+                double elapsedSeconds = stopwatch.Elapsed.TotalSeconds;
+                double finalSpeed = elapsedSeconds > 0 ? (sampleCount / elapsedSeconds) / 1000.0 : 0;
+                double finalRatio = (output.Length * 100.0) / (sampleCount * 2);
+                progress.Report(new CompressionUpdate { Percent = 100, CompressionRatio = finalRatio, ProcessingSpeed = finalSpeed });
             }
 
             return output;
@@ -375,6 +469,26 @@ namespace audio_compression_app
             }
 
             return output;
+        }
+        public static short[] Resample(short[] originalSamples, int originalRate, int targetRate, int channels)
+        {
+            if (originalRate == targetRate) return originalSamples;
+
+            double ratio = (double)originalRate / targetRate;
+            int originalSampleCountPerChannel = originalSamples.Length / channels;
+            int targetSampleCountPerChannel = (int)(originalSampleCountPerChannel / ratio);
+
+            short[] resampled = new short[targetSampleCountPerChannel * channels];
+
+            for (int i = 0; i < targetSampleCountPerChannel; i++) {
+                int srcIndexPerChannel = (int)(i * ratio);
+                if (srcIndexPerChannel >= originalSampleCountPerChannel)
+                    srcIndexPerChannel = originalSampleCountPerChannel - 1;
+                for (int c = 0; c < channels; c++){
+                    resampled[i * channels + c] = originalSamples[srcIndexPerChannel * channels + c];
+                }
+            }
+            return resampled;
         }
     }
 }

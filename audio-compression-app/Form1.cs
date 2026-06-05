@@ -1,10 +1,11 @@
+using NAudio.Wave;
 using System;
-using System.IO;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Windows.Forms;
-using NAudio.Wave;
-
+using static System.Windows.Forms.VisualStyles.VisualStyleElement;
+using Charting = System.Windows.Forms.DataVisualization.Charting;
 namespace audio_compression_app
 {
     public partial class Form1 : Form
@@ -15,6 +16,9 @@ namespace audio_compression_app
         private AudioFileReader? _audioReader;
         // In-memory reader for decompressed streams
         private WaveStream? _memoryWaveStream;
+        private int _workingSampleRate;
+        private int _usedStepOrLevel;
+        private string _decompressedFilePath = "";
 
         // Compression state
         private byte[]? _compressedData;
@@ -34,6 +38,9 @@ namespace audio_compression_app
         public Form1()
         {
             InitializeComponent();
+            lblDropHint.AllowDrop = true;
+            lblDropHint.DragEnter += pnlDropArea_DragEnter;
+            lblDropHint.DragDrop += pnlDropArea_DragDrop;
         }
 
         private void btnBrowse_Click(object? sender, EventArgs e)
@@ -142,9 +149,11 @@ namespace audio_compression_app
 
         private void btnPlay_Click(object? sender, EventArgs e)
         {
-            if (string.IsNullOrEmpty(_currentFilePath))
+            string fileToPlay = !string.IsNullOrEmpty(_decompressedFilePath) ? _decompressedFilePath : _currentFilePath;
+
+            if (string.IsNullOrEmpty(fileToPlay))
             {
-                MessageBox.Show("Please select an audio file first.",
+                MessageBox.Show("Please select or decompress an audio file first.",
                                 "No File",
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Information);
@@ -155,7 +164,7 @@ namespace audio_compression_app
             {
                 StopPlayback();
 
-                _audioReader = new AudioFileReader(_currentFilePath);
+                _audioReader = new AudioFileReader(fileToPlay);
                 _outputDevice = new WaveOutEvent();
                 _outputDevice.Init(_audioReader);
                 _outputDevice.Play();
@@ -202,95 +211,132 @@ namespace audio_compression_app
             StopPlayback();
         }
 
-        private void btnCompress_Click(object? sender, EventArgs e)
+        private async void btnCompress_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrEmpty(_currentFilePath))
-            {
-                MessageBox.Show("Please select an audio file first.", "No File", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
+            if (string.IsNullOrEmpty(_currentFilePath)) return;
 
             string ext = Path.GetExtension(_currentFilePath).ToLowerInvariant();
             if (ext != ".wav")
             {
-                MessageBox.Show("Compression currently supports 16-bit PCM WAV files only.", "Unsupported Format", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Compression supports 16-bit PCM WAV files only.", "Unsupported", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            short[] samples;
-            try
-            {
-                samples = AudioCompressor.ReadPcmSamples(_currentFilePath);
+            short[] originalSamples;
+            try {
+                originalSamples = AudioCompressor.ReadPcmSamples(_currentFilePath);
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Failed to read WAV samples: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            catch (Exception ex){
+                MessageBox.Show("Failed to read WAV: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
-            // Get sample rate / channels via NAudio
-            try
-            {
-                using var reader = new AudioFileReader(_currentFilePath);
-                _originalSampleRate = reader.WaveFormat.SampleRate;
-                _originalChannels = reader.WaveFormat.Channels;
-            }
-            catch
-            {
+            try {
+                using (var reader = new AudioFileReader(_currentFilePath)){
+                    _originalSampleRate = reader.WaveFormat.SampleRate;
+                    _originalChannels = reader.WaveFormat.Channels;
+                }
+           }
+            catch{
                 _originalSampleRate = 44100;
                 _originalChannels = 1;
             }
 
-            string? selected = cmbCompressionAlgorithms.SelectedItem?.ToString() ?? cmbCompressionAlgorithms.Text;
-            if (string.IsNullOrEmpty(selected))
-            {
-                MessageBox.Show("Please choose a compression algorithm.", "Select Algorithm", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
+            _workingSampleRate = _originalSampleRate;
+            string selectedRate = comSamplingRate.SelectedItem?.ToString() ?? comSamplingRate.Text;
 
-            byte[] compressed;
-            if (selected.Contains("Delta Modulation", StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrEmpty(selectedRate) && !selectedRate.Contains("Default"))
             {
-                // Auto-tune delta from the first chunk of samples (simple heuristic).
-                // Avoids the hardcoded delta = 500 that often produced garbled output.
-                int probe = Math.Min(samples.Length - 1, 4000);
-                long sumAbs = 0;
-                int count = 0;
-                for (int i = _originalChannels; i < probe; i++)
+                string numericPart = new string(selectedRate.Where(char.IsDigit).ToArray());
+                if (int.TryParse(numericPart, out int targetRate))
                 {
-                    sumAbs += Math.Abs(samples[i] - samples[i - _originalChannels]);
-                    count++;
+                    _workingSampleRate = targetRate;
                 }
-                int delta = count > 0 ? (int)Math.Max(50, sumAbs / count) : 500;
-                _usedDelta = delta;
-
-                compressed = AudioCompressor.DeltaModulation_Compress(samples, _originalChannels, delta);
             }
-            else if (selected.Contains("Nonlinear", StringComparison.OrdinalIgnoreCase) ||
-                     selected.Contains("mu", StringComparison.OrdinalIgnoreCase))
+
+            int stepValue = (int)numericUpDown1.Value;
+            if (stepValue <= 0) stepValue = 256;
+
+            string selectedAlgo = cmbCompressionAlgorithms.SelectedItem?.ToString() ?? cmbCompressionAlgorithms.Text;
+            if (string.IsNullOrEmpty(selectedAlgo))
             {
-                compressed = AudioCompressor.MuLaw_Compress(samples);
+                selectedAlgo = "DPCM";
             }
-            else
+
+            short[] processedSamples = AudioCompressor.Resample(originalSamples, _originalSampleRate, _workingSampleRate, _originalChannels);
+
+            pbCompression.Value = 0;
+            chartCompression.Series[0].Points.Clear();
+            chartSpeed.Series[0].Points.Clear();
+
+            chartCompression.Series[0].ChartType = System.Windows.Forms.DataVisualization.Charting.SeriesChartType.Line;
+            chartSpeed.Series[0].ChartType = System.Windows.Forms.DataVisualization.Charting.SeriesChartType.Column;
+
+            var progressIndicator = new Progress<CompressionUpdate>(update =>
             {
-                // DPCM (default)
-                compressed = AudioCompressor.Dpcm_Compress(samples, _originalChannels);
+                pbCompression.Value = update.Percent;
+                chartCompression.Series[0].Points.AddY(update.CompressionRatio); 
+                chartSpeed.Series[0].Points.AddY(update.ProcessingSpeed);   
+            });
+       
+
+            btnCompress.Enabled = false;
+            byte[] compressed = Array.Empty<byte>();
+
+            _usedAlgorithm = selectedAlgo;
+            _usedStepOrLevel = stepValue;
+
+            var stopwatch = Stopwatch.StartNew();
+            try
+            {
+                if (selectedAlgo.Contains("Delta"))
+                {
+                    compressed = await Task.Run(() =>
+                        AudioCompressor.DeltaModulation_Compress(processedSamples, _originalChannels, stepValue, progressIndicator)
+                    );
+                }
+                else if (selectedAlgo.Contains("Nonlinear") || selectedAlgo.Contains("mu"))
+                {
+                    compressed = await Task.Run(() =>
+                        AudioCompressor.MuLaw_Compress(processedSamples, stepValue, progressIndicator)
+                    );
+                }
+                else
+                {
+                    compressed = await Task.Run(() =>
+                        AudioCompressor.Dpcm_Compress(processedSamples, _originalChannels, progressIndicator)
+                    );
+                }
+                stopwatch.Stop();
+
+                _compressedData = compressed;
+                _originalSampleCount = processedSamples.Length;
+
+                double originalKB = originalSamples.Length * 2.0 / 1024.0;
+                double compressedKB = compressed.Length / 1024.0;
+                double ratio = (compressed.Length * 100.0) / (originalSamples.Length * 2.0);
+
+                MessageBox.Show($"Algorithm: {selectedAlgo}\n" +
+                                $"Original Size: {originalKB:0.00} KB\n" +
+                                $"Compressed Size: {compressedKB:0.00} KB\n" +
+                                $"Compression Ratio: {ratio:0.00}%\n" +
+                                $"Time Taken: {stopwatch.ElapsedMilliseconds} ms\n" +
+                                $"Quantization Step / Levels: {stepValue}\n" +
+                                $"Sample Rate: {_workingSampleRate} Hz",
+                                "Compression Report", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                btnDecompress.Enabled = (_compressedData != null);
             }
-
-            _compressedData = compressed;
-            _originalSampleCount = samples.Length;
-            // Lock in which algorithm produced this buffer so decompression uses the same one.
-            _usedAlgorithm = selected;
-
-            double originalKB = samples.Length * 2.0 / 1024.0;
-            double compressedKB = compressed.Length / 1024.0;
-            double ratio = (compressed.Length * 100.0) / (samples.Length * 2.0);
-
-            MessageBox.Show($"Algorithm: {selected}\nOriginal: {originalKB:0.00} KB\nCompressed: {compressedKB:0.00} KB\nCompression ratio: {ratio:0.00}%",
-                            "Compression Result", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-            try { btnDecompress.Enabled = _compressedData != null; } catch { }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error during compression: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                btnCompress.Enabled = true;
+            }
         }
+
 
         private void btnDecompress_Click(object? sender, EventArgs e)
         {
@@ -300,9 +346,6 @@ namespace audio_compression_app
                 return;
             }
 
-            // IMPORTANT: use the algorithm recorded during compression, NOT the current
-            // ComboBox selection — otherwise switching the dropdown after compressing
-            // would decode with the wrong algorithm.
             string? selected = _usedAlgorithm;
             if (string.IsNullOrEmpty(selected))
             {
@@ -316,7 +359,7 @@ namespace audio_compression_app
             short[] reconstructed;
             if (selected.Contains("Delta", StringComparison.OrdinalIgnoreCase))
             {
-                reconstructed = AudioCompressor.DeltaModulation_Decompress(_compressedData, _originalSampleCount, _originalChannels, _usedDelta);
+                reconstructed = AudioCompressor.DeltaModulation_Decompress(_compressedData, _originalSampleCount, _originalChannels, _usedStepOrLevel);
             }
             else if (selected.Contains("Nonlinear", StringComparison.OrdinalIgnoreCase) ||
                      selected.Contains("mu", StringComparison.OrdinalIgnoreCase))
@@ -334,11 +377,11 @@ namespace audio_compression_app
                 return;
             }
 
-            // Decompress into memory and play without saving to disk
             try
             {
                 var ms = new MemoryStream();
-                AudioCompressor.WritePcmToStream(ms, reconstructed, _originalSampleRate, _originalChannels);
+
+                AudioCompressor.WritePcmToStream(ms, reconstructed, _workingSampleRate, _originalChannels);
                 ms.Position = 0;
 
                 StopPlayback();
@@ -357,6 +400,36 @@ namespace audio_compression_app
             {
                 MessageBox.Show("Failed to decompress to memory/play: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private void comSamplingRate_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void chart2_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void pbCompression_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void chart1_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void chartCompression_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void chartSpeed_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }
