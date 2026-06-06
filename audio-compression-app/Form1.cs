@@ -46,6 +46,7 @@ namespace audio_compression_app
             lblDropHint.AllowDrop = true;
             lblDropHint.DragEnter += pnlDropArea_DragEnter;
             lblDropHint.DragDrop += pnlDropArea_DragDrop;
+           
         }
 
         private void btnBrowse_Click(object? sender, EventArgs e)
@@ -332,26 +333,25 @@ namespace audio_compression_app
                 double originalKB = originalSamples.Length * 2.0 / 1024.0;
                 double compressedKB = compressed.Length / 1024.0;
                 double ratio = (compressed.Length * 100.0) / (originalSamples.Length * 2.0);
+                double savings = 100.0 - ratio;
 
-                //MessageBox.Show($"Algorithm: {selectedAlgo}\n" +
-                //                $"Original Size: {originalKB:0.00} KB\n" +
-                //                $"Compressed Size: {compressedKB:0.00} KB\n" +
-                //                $"Compression Ratio: {ratio:0.00}%\n" +
-                //                $"Time Taken: {stopwatch.ElapsedMilliseconds} ms\n" +
-                //                $"Quantization Step / Levels: {stepValue}\n" +
-                //                $"Sample Rate: {_workingSampleRate} Hz",
-                //                "Compression Report", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                //8
-                 reportMsg = $"Algorithm: {selectedAlgo}\n" +
+                double durationSec = (double)_originalSampleCount / _workingSampleRate;
+                double originalBitRate = (_workingSampleRate * _originalChannels * 16) / 1000.0;
+                double compressedBitRate = (durationSec > 0) ? ((compressed.Length * 8) / durationSec / 1000.0) : 0;
+
+                reportMsg = $"Algorithm: {selectedAlgo}\n" +
                    $"Original Size: {originalKB:0.00} KB\n" +
                    $"Compressed Size: {compressedKB:0.00} KB\n" +
                    $"Compression Ratio: {ratio:0.00}%\n" +
+                   $"Savings: {savings:0.00}%\n" +
                    $"Time Taken: {stopwatch.ElapsedMilliseconds} ms\n" +
                    $"Quantization Step / Levels: {stepValue}\n" +
-                   $"Sample Rate: {_workingSampleRate} Hz";
-
+                   $"Sample Rate: {_workingSampleRate} Hz\n" +
+                   $"Original Bit Rate: {originalBitRate:0.00} kbps\n" +
+                   $"Compressed Bit Rate: {compressedBitRate:0.00} kbps";
 
                 btnDecompress.Enabled = (_compressedData != null);
+                btnSave.Enabled = (_compressedData != null);
             }
             //catch (Exception ex)
             //{
@@ -518,11 +518,38 @@ namespace audio_compression_app
           
             btnDecompress.Enabled = false;
             btnCancel.Enabled = false;
+            if (btnSave != null) btnSave.Enabled = false;
 
             DisplayProperties();
 
             MessageBox.Show("File has been reset to its original state.",
                             "Reset Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private void btnSave_Click(object? sender, EventArgs e)
+        {
+            if (_compressedData == null || _compressedData.Length == 0)
+            {
+                MessageBox.Show("No compressed data available to save.", "Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            using (SaveFileDialog sfd = new SaveFileDialog())
+            {
+                sfd.Filter = "Compressed Audio|*.cmp";
+                sfd.Title = "Save Compressed Audio File";
+                if (sfd.ShowDialog() == DialogResult.OK)
+                {
+                    try
+                    {
+                        File.WriteAllBytes(sfd.FileName, _compressedData);
+                        MessageBox.Show("File saved successfully.", "Saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("Failed to save file: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                }
+            }
         }
     }
 }

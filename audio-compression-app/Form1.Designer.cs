@@ -30,6 +30,7 @@
         private System.Windows.Forms.Button btnDecompress;
         private System.Windows.Forms.Button btnCancel;
         private System.Windows.Forms.Button btnReset;
+        private System.Windows.Forms.Button btnSave;
 
 
         protected override void Dispose(bool disposing)
@@ -64,6 +65,7 @@
             lblCompressionTitle = new Label();
             btnCompress = new Button();
             btnDecompress = new Button();
+            btnSave = new Button();
             btnCancel = new Button();
             btnReset = new Button();
             btnPlay = new Button();
@@ -113,20 +115,21 @@
             tabControl1.Location = new Point(-2, 6);
             tabControl1.Name = "tabControl1";
             tabControl1.SelectedIndex = 0;
-            tabControl1.Size = new Size(1092, 600);
+            tabControl1.Size = new Size(1092, 650);
             tabControl1.TabIndex = 0;
             // 
             // tabPage1
             // 
             tabPage1.Controls.Add(NumQuantizationStep);
             tabPage1.Controls.Add(btnBrowse);
+            tabPage1.Controls.Add(btnSave);
             tabPage1.Controls.Add(lblFilePath);
             tabPage1.Controls.Add(pnlDropArea);
             tabPage1.Controls.Add(grpProperties);
             tabPage1.Location = new Point(4, 34);
             tabPage1.Name = "tabPage1";
             tabPage1.Padding = new Padding(3);
-            tabPage1.Size = new Size(1084, 570);
+            tabPage1.Size = new Size(1084, 620);
             tabPage1.TabIndex = 0;
             tabPage1.Text = "Compression Control";
             tabPage1.UseVisualStyleBackColor = true;
@@ -141,6 +144,7 @@
             NumQuantizationStep.Controls.Add(lblCompressionTitle);
             NumQuantizationStep.Controls.Add(btnCompress);
             NumQuantizationStep.Controls.Add(btnDecompress);
+            NumQuantizationStep.Controls.Add(btnSave);
             NumQuantizationStep.Controls.Add(btnCancel);
             NumQuantizationStep.Controls.Add(btnReset);
             NumQuantizationStep.Controls.Add(btnPlay);
@@ -149,7 +153,7 @@
             NumQuantizationStep.Margin = new Padding(4);
             NumQuantizationStep.Name = "NumQuantizationStep";
             NumQuantizationStep.Padding = new Padding(4);
-            NumQuantizationStep.Size = new Size(262, 560);
+            NumQuantizationStep.Size = new Size(262, 590);
             NumQuantizationStep.TabIndex = 17;
             NumQuantizationStep.TabStop = false;
             // 
@@ -236,6 +240,17 @@
             btnDecompress.TabIndex = 13;
             btnDecompress.Text = "Decompress";
             btnDecompress.Click += btnDecompress_Click;
+            // 
+            // btnSave
+            // 
+            btnSave.Enabled = false;
+            btnSave.Location = new Point(0, 535);
+            btnSave.Margin = new Padding(4);
+            btnSave.Name = "btnSave";
+            btnSave.Size = new Size(248, 44);
+            btnSave.TabIndex = 20;
+            btnSave.Text = "Save Compressed File";
+            btnSave.Click += btnSave_Click;
             // 
             // btnCancel
             btnCancel.Enabled = false;
@@ -548,7 +563,7 @@
             // 
             AutoScaleDimensions = new SizeF(10F, 25F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1080, 620);
+            ClientSize = new Size(1080, 670);
             Controls.Add(tabControl1);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             Margin = new Padding(4);
