@@ -1,4 +1,4 @@
-namespace audio_compression_app
+﻿namespace audio_compression_app
 {
     partial class Form1
     {
@@ -28,6 +28,9 @@ namespace audio_compression_app
         private System.Windows.Forms.Label lblCompressionTitle;
         private System.Windows.Forms.Button btnCompress;
         private System.Windows.Forms.Button btnDecompress;
+        private System.Windows.Forms.Button btnCancel;
+        private System.Windows.Forms.Button btnReset;
+
 
         protected override void Dispose(bool disposing)
         {
@@ -61,6 +64,8 @@ namespace audio_compression_app
             lblCompressionTitle = new Label();
             btnCompress = new Button();
             btnDecompress = new Button();
+            btnCancel = new Button();
+            btnReset = new Button();
             btnPlay = new Button();
             btnStop = new Button();
             btnBrowse = new Button();
@@ -108,7 +113,7 @@ namespace audio_compression_app
             tabControl1.Location = new Point(-2, 6);
             tabControl1.Name = "tabControl1";
             tabControl1.SelectedIndex = 0;
-            tabControl1.Size = new Size(1092, 533);
+            tabControl1.Size = new Size(1092, 600);
             tabControl1.TabIndex = 0;
             // 
             // tabPage1
@@ -121,7 +126,7 @@ namespace audio_compression_app
             tabPage1.Location = new Point(4, 34);
             tabPage1.Name = "tabPage1";
             tabPage1.Padding = new Padding(3);
-            tabPage1.Size = new Size(1084, 495);
+            tabPage1.Size = new Size(1084, 570);
             tabPage1.TabIndex = 0;
             tabPage1.Text = "Compression Control";
             tabPage1.UseVisualStyleBackColor = true;
@@ -136,13 +141,15 @@ namespace audio_compression_app
             NumQuantizationStep.Controls.Add(lblCompressionTitle);
             NumQuantizationStep.Controls.Add(btnCompress);
             NumQuantizationStep.Controls.Add(btnDecompress);
+            NumQuantizationStep.Controls.Add(btnCancel);
+            NumQuantizationStep.Controls.Add(btnReset);
             NumQuantizationStep.Controls.Add(btnPlay);
             NumQuantizationStep.Controls.Add(btnStop);
             NumQuantizationStep.Location = new Point(32, 7);
             NumQuantizationStep.Margin = new Padding(4);
             NumQuantizationStep.Name = "NumQuantizationStep";
             NumQuantizationStep.Padding = new Padding(4);
-            NumQuantizationStep.Size = new Size(262, 481);
+            NumQuantizationStep.Size = new Size(262, 560);
             NumQuantizationStep.TabIndex = 17;
             NumQuantizationStep.TabStop = false;
             // 
@@ -230,6 +237,32 @@ namespace audio_compression_app
             btnDecompress.Text = "Decompress";
             btnDecompress.Click += btnDecompress_Click;
             // 
+            // btnCancel
+            btnCancel.Enabled = false;
+            btnCancel.Location = new Point(0, 435);
+            btnCancel.Name = "btnCancel";
+            btnCancel.Size = new Size(248, 44);
+            btnCancel.TabIndex = 18;
+            btnCancel.Text = "Cancel";
+            btnCancel.BackColor = Color.IndianRed;
+            btnCancel.ForeColor = Color.White;
+            btnCancel.Click += btnCancel_Click;
+
+            //
+            //btnReset
+            btnReset.Location = new Point(0, 485);
+            btnReset.Name = "btnReset";
+            btnReset.Size = new Size(248, 44);
+            btnReset.TabIndex = 19;
+            btnReset.Text = "Reset";
+            btnReset.FlatStyle = FlatStyle.Flat;
+            btnReset.FlatAppearance.BorderSize = 0;
+            btnReset.BackColor = Color.SteelBlue;
+            btnReset.ForeColor = Color.White;
+            btnReset.Click += btnReset_Click;
+            btnReset.MouseEnter += (s, ev) => { btnReset.BackColor = Color.RoyalBlue; };
+            btnReset.MouseLeave += (s, ev) => { btnReset.BackColor = Color.SteelBlue; };
+            //
             // btnPlay
             // 
             btnPlay.Location = new Point(8, 21);
@@ -240,6 +273,7 @@ namespace audio_compression_app
             btnPlay.Text = "Play";
             btnPlay.Click += btnPlay_Click;
             // 
+
             // btnStop
             // 
             btnStop.Location = new Point(8, 72);
@@ -514,7 +548,7 @@ namespace audio_compression_app
             // 
             AutoScaleDimensions = new SizeF(10F, 25F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1080, 531);
+            ClientSize = new Size(1080, 620);
             Controls.Add(tabControl1);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             Margin = new Padding(4);

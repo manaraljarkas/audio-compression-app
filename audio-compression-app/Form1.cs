@@ -1,4 +1,4 @@
-using NAudio.Wave;
+﻿using NAudio.Wave;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -11,6 +11,8 @@ namespace audio_compression_app
     public partial class Form1 : Form
     {
         private string? _currentFilePath;
+        //8
+        private CancellationTokenSource? _cts;
 
         private IWavePlayer? _outputDevice;
         private AudioFileReader? _audioReader;
@@ -32,7 +34,10 @@ namespace audio_compression_app
         private string? _usedAlgorithm;
         // Remember the delta value used for Delta Modulation
         private int _usedDelta = 500;
-
+        //9
+        private int _defaultQuantizationStep = 500;
+        private string _defaultSamplingRate = "Default";
+        private int _defaultAlgorithmIndex = -1;
         private static readonly string[] AllowedExtensions = { ".wav", ".mp3" };
 
         public Form1()
@@ -97,12 +102,16 @@ namespace audio_compression_app
             try { btnDecompress.Enabled = false; } catch { }
 
             DisplayProperties();
+            //9
+            _defaultQuantizationStep = (int)numericUpDown1.Value;
+            _defaultSamplingRate = comSamplingRate.Text;
+            _defaultAlgorithmIndex = cmbCompressionAlgorithms.SelectedIndex;
         }
 
         private void DisplayProperties()
         {
             if (string.IsNullOrEmpty(_currentFilePath)) return;
-
+           
             try
             {
                 FileInfo info = new FileInfo(_currentFilePath);
@@ -214,11 +223,18 @@ namespace audio_compression_app
         private async void btnCompress_Click(object sender, EventArgs e)
         {
             if (string.IsNullOrEmpty(_currentFilePath)) return;
+            //8
+            _cts = new CancellationTokenSource();
+            btnCancel.Enabled = true;
 
             string ext = Path.GetExtension(_currentFilePath).ToLowerInvariant();
             if (ext != ".wav")
             {
                 MessageBox.Show("Compression supports 16-bit PCM WAV files only.", "Unsupported", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                //8
+                btnCancel.Enabled = false;  
+                _cts?.Dispose();
+                _cts = null;
                 return;
             }
 
@@ -286,25 +302,26 @@ namespace audio_compression_app
             _usedAlgorithm = selectedAlgo;
             _usedStepOrLevel = stepValue;
 
+            string reportMsg = "";
             var stopwatch = Stopwatch.StartNew();
             try
             {
                 if (selectedAlgo.Contains("Delta"))
                 {
                     compressed = await Task.Run(() =>
-                        AudioCompressor.DeltaModulation_Compress(processedSamples, _originalChannels, stepValue, progressIndicator)
+                        AudioCompressor.DeltaModulation_Compress(processedSamples, _originalChannels, stepValue, progressIndicator, _cts.Token)
                     );
                 }
                 else if (selectedAlgo.Contains("Nonlinear") || selectedAlgo.Contains("mu"))
                 {
                     compressed = await Task.Run(() =>
-                        AudioCompressor.MuLaw_Compress(processedSamples, stepValue, progressIndicator)
+                        AudioCompressor.MuLaw_Compress(processedSamples, stepValue, progressIndicator, _cts.Token)
                     );
                 }
                 else
                 {
                     compressed = await Task.Run(() =>
-                        AudioCompressor.Dpcm_Compress(processedSamples, _originalChannels, progressIndicator)
+                        AudioCompressor.Dpcm_Compress(processedSamples, _originalChannels, progressIndicator, _cts.Token)
                     );
                 }
                 stopwatch.Stop();
@@ -316,24 +333,58 @@ namespace audio_compression_app
                 double compressedKB = compressed.Length / 1024.0;
                 double ratio = (compressed.Length * 100.0) / (originalSamples.Length * 2.0);
 
-                MessageBox.Show($"Algorithm: {selectedAlgo}\n" +
-                                $"Original Size: {originalKB:0.00} KB\n" +
-                                $"Compressed Size: {compressedKB:0.00} KB\n" +
-                                $"Compression Ratio: {ratio:0.00}%\n" +
-                                $"Time Taken: {stopwatch.ElapsedMilliseconds} ms\n" +
-                                $"Quantization Step / Levels: {stepValue}\n" +
-                                $"Sample Rate: {_workingSampleRate} Hz",
-                                "Compression Report", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                //MessageBox.Show($"Algorithm: {selectedAlgo}\n" +
+                //                $"Original Size: {originalKB:0.00} KB\n" +
+                //                $"Compressed Size: {compressedKB:0.00} KB\n" +
+                //                $"Compression Ratio: {ratio:0.00}%\n" +
+                //                $"Time Taken: {stopwatch.ElapsedMilliseconds} ms\n" +
+                //                $"Quantization Step / Levels: {stepValue}\n" +
+                //                $"Sample Rate: {_workingSampleRate} Hz",
+                //                "Compression Report", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                //8
+                 reportMsg = $"Algorithm: {selectedAlgo}\n" +
+                   $"Original Size: {originalKB:0.00} KB\n" +
+                   $"Compressed Size: {compressedKB:0.00} KB\n" +
+                   $"Compression Ratio: {ratio:0.00}%\n" +
+                   $"Time Taken: {stopwatch.ElapsedMilliseconds} ms\n" +
+                   $"Quantization Step / Levels: {stepValue}\n" +
+                   $"Sample Rate: {_workingSampleRate} Hz";
+
 
                 btnDecompress.Enabled = (_compressedData != null);
             }
+            //catch (Exception ex)
+            //{
+            //    MessageBox.Show("Error during compression: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            //}
+            //finally
+            //{
+            //    btnCompress.Enabled = true;
+            //}
+            //8
+            catch (OperationCanceledException)
+            {
+                pbCompression.Value = 0;
+                MessageBox.Show("The compression process was cancelled.", "Cancelled",
+                                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
             catch (Exception ex)
             {
-                MessageBox.Show("Error during compression: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Error during compression: " + ex.Message,
+                                "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+           
             finally
             {
                 btnCompress.Enabled = true;
+                btnCancel.Enabled = false; 
+                _cts?.Dispose();            
+                _cts = null;                
+            }
+            if (!string.IsNullOrEmpty(reportMsg))
+            {
+                MessageBox.Show(reportMsg, "Compression Report",
+                                MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
@@ -430,6 +481,48 @@ namespace audio_compression_app
         private void chartSpeed_Click(object sender, EventArgs e)
         {
 
+        }
+        private void btnCancel_Click(object? sender, EventArgs e)
+        {
+            _cts?.Cancel();
+            btnCancel.Enabled = false;
+        }
+        // 9
+        private void btnReset_Click(object? sender, EventArgs e)
+        {
+            if (string.IsNullOrEmpty(_currentFilePath))
+            {
+                MessageBox.Show("No file loaded to reset.", "Reset",
+                                MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            StopPlayback();
+
+           
+            _compressedData = null;
+            _usedAlgorithm = null;
+            _decompressedFilePath = "";
+            _workingSampleRate = _originalSampleRate;
+
+         
+            numericUpDown1.Value = 500;
+            comSamplingRate.Text = "Default";
+            cmbCompressionAlgorithms.SelectedIndex = -1;
+
+         
+            pbCompression.Value = 0;
+            chartCompression.Series[0].Points.Clear();
+            chartSpeed.Series[0].Points.Clear();
+
+          
+            btnDecompress.Enabled = false;
+            btnCancel.Enabled = false;
+
+            DisplayProperties();
+
+            MessageBox.Show("File has been reset to its original state.",
+                            "Reset Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 }
